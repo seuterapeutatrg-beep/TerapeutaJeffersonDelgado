@@ -103,7 +103,7 @@ begin
  if jsonb_typeof(el)<>'number' or el::text !~ '^[0-9]+$' or (el::text)::int not between 0 and m then raise exception 'Nota invalida'; end if;
  end loop;
  if jsonb_typeof(p_answers->'texts') is distinct from 'array' then raise exception 'Textos invalidos'; end if;
- if jsonb_array_length(p_answers->'texts')<>case when x.activity_slug='sabotadores' then 0 else cardinality(string_to_array(x.definition->>5,'|')) end then raise exception 'Numero de respostas invalido'; end if;
+ if jsonb_array_length(p_answers->'texts') <> (case when x.activity_slug='sabotadores' then 0 else cardinality(string_to_array(x.definition->>5,'|')) end) then raise exception 'Numero de respostas invalido'; end if;
  for el in select value from jsonb_array_elements(p_answers->'texts') loop
  if jsonb_typeof(el)<>'string' or length(el#>>'{}')>3000 then raise exception 'Texto invalido'; end if;
  end loop;
