@@ -1,3 +1,4 @@
+-- RAIZ CLINICAL: REVISAO 3 - VALIDACAO SEM CASE
 -- RAIZ Clinical: migration 02, sandbox tests only. No patient data.
 begin;
 create table if not exists public.raiz_activity_definitions (
@@ -87,7 +88,7 @@ begin
 end $$;
 create or replace function public.raiz_submit_activity_v2(p_id uuid,p_answers jsonb)
 returns boolean language plpgsql security definer set search_path='' as $$
-declare x record; n int; m int; el jsonb;
+declare x record; n int; m int; expected_texts int; el jsonb;
 begin
  select a.id,a.activity_slug,d.definition into x
  from public.raiz_assignments a join public.raiz_patients p on p.id=a.patient_id
@@ -96,14 +97,26 @@ begin
  if not found then raise exception 'Atividade indisponivel'; end if;
  if exists(select 1 from public.raiz_responses where assignment_id=x.id) then raise exception 'Resposta ja enviada'; end if;
  if p_answers is null or octet_length(p_answers::text)>60000 or jsonb_typeof(p_answers)<>'object' then raise exception 'Resposta invalida'; end if;
- if x.activity_slug='sabotadores' then n:=50; m:=4;
- else n:=case when coalesce(x.definition->>4,'')='' then 0 else cardinality(string_to_array(x.definition->>4,'|')) end; m:=10; end if;
- if jsonb_typeof(p_answers->'scores') is distinct from 'array' or jsonb_array_length(p_answers->'scores')<>n then raise exception 'Pontuacoes invalidas'; end if;
+ if x.activity_slug='sabotadores' then
+   n:=50; m:=4; expected_texts:=0;
+ else
+   m:=10;
+   if coalesce(x.definition->>4,'')='' then
+     n:=0;
+   else
+     n:=cardinality(string_to_array(x.definition->>4,'|'));
+   end if;
+   expected_texts:=cardinality(string_to_array(x.definition->>5,'|'));
+ end if;
+ if jsonb_typeof(p_answers->'scores') is distinct from 'array' then raise exception 'Pontuacoes invalidas'; end if;
+ if jsonb_array_length(p_answers->'scores')<>n then raise exception 'Pontuacoes invalidas'; end if;
  for el in select value from jsonb_array_elements(p_answers->'scores') loop
  if jsonb_typeof(el)<>'number' or el::text !~ '^[0-9]+$' or (el::text)::int not between 0 and m then raise exception 'Nota invalida'; end if;
  end loop;
  if jsonb_typeof(p_answers->'texts') is distinct from 'array' then raise exception 'Textos invalidos'; end if;
- if jsonb_array_length(p_answers->'texts') <> (case when x.activity_slug='sabotadores' then 0 else cardinality(string_to_array(x.definition->>5,'|')) end) then raise exception 'Numero de respostas invalido'; end if;
+ if jsonb_array_length(p_answers->'texts') <> expected_texts then
+   raise exception 'Numero de respostas invalido';
+ end if;
  for el in select value from jsonb_array_elements(p_answers->'texts') loop
  if jsonb_typeof(el)<>'string' or length(el#>>'{}')>3000 then raise exception 'Texto invalido'; end if;
  end loop;
