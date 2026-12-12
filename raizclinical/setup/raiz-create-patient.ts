@@ -20,6 +20,8 @@ Deno.serve(async (req) => {
   const {data:authorized,error:permErr}=await admin.from("raiz_admins").select("user_id").eq("user_id",auth.user.id).maybeSingle();
   if(permErr||!authorized)return reply(403,{message:"Acesso exclusivo do terapeuta."});
   const body=await req.json();
+  const {data:definition,error:definitionErr}=await admin.from("raiz_activity_definitions").select("slug,title").eq("slug","anamnese").single();
+  if(definitionErr||!definition)return reply(503,{message:"Ative a anamnese primeiro."});
   const name=typeof body.name==="string"?body.name.trim():"";
   const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
   if(!name||name.length>100||email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply(400,{message:"Nome ou e-mail inválido."});
@@ -28,9 +30,11 @@ Deno.serve(async (req) => {
   if(existing)return reply(409,{message:"Já existe um cadastro com este e-mail. Não foi alterado."});
   const {data:created,error:createErr}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:"https://raizdosentir.com/raizclinical/biblioteca/"});
   if(createErr||!created.user)return reply(409,{message:"Não foi possível criar uma conta nova. Se o e-mail já estiver em uso, revise o cadastro existente."});
-  const uid=created.user.id;
-  const {error:insertErr}=await admin.from("raiz_patients").insert({id:crypto.randomUUID(),auth_user_id:uid,display_name:name,email,active:true,created_at:new Date().toISOString()});
+  const uid=created.user.id; const pid=crypto.randomUUID();
+  const {error:insertErr}=await admin.from("raiz_patients").insert({id:pid,auth_user_id:uid,display_name:name,email,stage:"prospect",active:true,created_at:new Date().toISOString()});
   if(insertErr){await admin.auth.admin.deleteUser(uid);return reply(500,{message:"Não foi possível vincular a conta. Verifique antes de tentar novamente."});}
-  return reply(201,{created:true,message:"Cadastro criado e convite solicitado. O paciente deverá abrir o e-mail e definir a senha."});
+  const {error:assignErr}=await admin.from("raiz_assignments").insert({id:crypto.randomUUID(),patient_id:pid,activity_slug:"anamnese",activity_title:definition.title,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+7*86400000).toISOString()});
+  if(assignErr){await admin.from("raiz_patients").delete().eq("id",pid);await admin.auth.admin.deleteUser(uid);return reply(500,{message:"Falha ao atribuir anamnese. Revise o cadastro antes de tentar novamente."});}
+  return reply(201,{created:true,message:"Pré-cadastro criado e convite solicitado. A pessoa acessará a anamnese pelo e-mail, sem definir senha."});
  }catch{return reply(500,{message:"Não foi possível concluir o cadastro."});}
 });
