@@ -1,5 +1,5 @@
-// Supabase Edge Function: raiz-create-patient. Deploy with JWT verification disabled
-// only if necessary for publishable keys; this function verifies every bearer itself.
+// Supabase Edge Function: raiz-create-patient. Keep platform JWT verification enabled.
+// Also verifies every bearer and administrator membership within the handler.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigin = "https://raizdosentir.com";
 Deno.serve(async (req) => {
@@ -26,14 +26,11 @@ Deno.serve(async (req) => {
   const {data:existing,error:existingErr}=await admin.from("raiz_patients").select("id,auth_user_id,active").eq("email",email).maybeSingle();
   if(existingErr)return reply(500,{message:"Não foi possível consultar o cadastro."});
   if(existing)return reply(409,{message:"Já existe um cadastro com este e-mail. Não foi alterado."});
-  // A generated password is never returned, logged or stored in the application.
-  // Patient proves mailbox ownership through password recovery, sent separately after registration.
-  const randomPassword=crypto.randomUUID()+crypto.randomUUID()+"!Aa9";
-  const {data:created,error:createErr}=await admin.auth.admin.createUser({email,password:randomPassword,email_confirm:false});
+  const {data:created,error:createErr}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:"https://raizdosentir.com/raizclinical/biblioteca/"});
   if(createErr||!created.user)return reply(409,{message:"Não foi possível criar uma conta nova. Se o e-mail já estiver em uso, revise o cadastro existente."});
   const uid=created.user.id;
   const {error:insertErr}=await admin.from("raiz_patients").insert({id:crypto.randomUUID(),auth_user_id:uid,display_name:name,email,active:true,created_at:new Date().toISOString()});
   if(insertErr){await admin.auth.admin.deleteUser(uid);return reply(500,{message:"Não foi possível vincular a conta. Verifique antes de tentar novamente."});}
-  return reply(201,{created:true,message:"Cadastro criado. O paciente deverá confirmar seu e-mail e definir a senha."});
+  return reply(201,{created:true,message:"Cadastro criado e convite solicitado. O paciente deverá abrir o e-mail e definir a senha."});
  }catch{return reply(500,{message:"Não foi possível concluir o cadastro."});}
 });
