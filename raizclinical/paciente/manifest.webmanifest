@@ -1,0 +1,19 @@
+{
+  "id": "/raizclinical/paciente/",
+  "name": "RAÍZ Clinical | Minha área terapêutica",
+  "short_name": "RAÍZ Clinical",
+  "lang": "pt-BR",
+  "start_url": "/raizclinical/biblioteca/?portal=paciente",
+  "scope": "/raizclinical/",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#12386f",
+  "icons": [
+    {
+      "src": "/raizclinical/paciente/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
