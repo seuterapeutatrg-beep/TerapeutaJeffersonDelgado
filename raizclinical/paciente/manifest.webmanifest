@@ -1,7 +1,7 @@
 {
   "id": "/raizclinical/paciente/",
-  "name": "RAÍZ Clinical | Minha área terapêutica",
-  "short_name": "RAÍZ Clinical",
+  "name": "RAIZ Clinical | Minha área terapêutica",
+  "short_name": "RAIZ Clinical",
   "lang": "pt-BR",
   "start_url": "/raizclinical/biblioteca/?portal=paciente",
   "scope": "/raizclinical/",
