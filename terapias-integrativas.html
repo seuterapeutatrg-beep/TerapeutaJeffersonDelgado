@@ -18,6 +18,7 @@
 <a href="./index.html#sobre" id="navAbout" data-pt="Sobre mim" data-en="About me">Sobre mim</a>
 <a href="./index.html#modalidades" id="navOptions" data-pt="Atendimentos" data-en="Therapy">Atendimentos</a>
 <a class="active" aria-current="page" href="#topo" data-pt="Terapias Integrativas" data-en="Integrative Therapies">Terapias Integrativas</a>
+<a id="navPatient" href="./area-do-paciente.html" data-pt="Área do Paciente" data-en="Patient Portal">Área do Paciente</a>
 <a href="./blog.html" id="navBlog" data-pt="Blog" data-en="Blog">Blog</a>
 <a href="#contato" data-pt="Contato" data-en="Contact">Contato</a>
 <a class="nav-book" href="./index.html#primeiro-encontro" id="navBook" data-pt="Agendar" data-en="Book a session">Agendar</a>
@@ -68,7 +69,7 @@ function applyLanguage(){
   document.getElementById('brandHome').href=home;
   document.getElementById('navHome').href=home+'#inicio';
   document.getElementById('navAbout').href=home+'#sobre';
-  document.getElementById('navBlog').href=english?'./blog-en.html':'./blog.html';
+  document.getElementById('navPatient').href=english?'./patient-portal.html':'./area-do-paciente.html';document.getElementById('navBlog').href=english?'./blog-en.html':'./blog.html';
   document.getElementById('navBook').href=home+'#primeiro-encontro';
   setMenu(false);
   document.getElementById('navOptions').href=home+'#modalidades';
